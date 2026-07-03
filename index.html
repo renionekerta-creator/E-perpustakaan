@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Pustaka - Perpustakaan Digital Sekolah</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js CDN for lightweight reactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f4f9',
+                            100: '#e1e9f3',
+                            500: '#1e3c72',
+                            600: '#152e5a',
+                            700: '#0f2244',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .book-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .book-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 antialiased min-h-screen" x-data="pustakaApp()" x-cloak>
+
+    <!-- LOGIN SCREEN -->
+    <template x-if="!isLoggedIn">
+        <div class="min-h-screen flex items-center justify-center bg-gradient-to-tr from-brand-700 via-brand-600 to-indigo-950 px-4 py-12">
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-8 max-w-md w-full border border-white/20 animate-fade-in">
+                <!-- Logo -->
+                <div class="flex flex-col items-center text-center mb-8">
+                    <div class="w-16 h-16 bg-gradient-to-tr from-amber-400 to-orange-500 rounded-2xl flex items-center justify-center text-white text-3xl shadow-lg mb-4">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <h1 class="text-3xl font-extrabold text-brand-700 tracking-tight">E-Pustaka</h1>
+                    <p class="text-slate-500 text-sm mt-1">Perpustakaan Buku Pelajaran Sekolah Digital</p>
+                </div>
+
+                <!-- Role Selector -->
+                <div class="mb-6">
+                    <label class="block text-slate-700 font-bold text-sm mb-3">Masuk Sebagai:</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button 
+                            @click="selectedRole = 'SISWA'; selectedMember = ''"
+                            :class="selectedRole === 'SISWA' ? 'border-brand-500 bg-brand-50 text-brand-700 ring-2 ring-brand-500/20' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                            class="flex flex-col items-center justify-center p-4 border rounded-2xl transition duration-200">
+                            <i class="fa-solid fa-user-graduate text-2xl mb-2" :class="selectedRole === 'SISWA' ? 'text-brand-500' : 'text-slate-400'"></i>
+                            <span class="font-bold text-sm">Siswa</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5">Hanya Baca Buku</span>
+                        </button>
+                        <button 
+                            @click="selectedRole = 'GURU'; selectedMember = ''"
+                            :class="selectedRole === 'GURU' ? 'border-brand-500 bg-brand-50 text-brand-700 ring-2 ring-brand-500/20' : 'border-slate-200 text-slate-600 hover:bg-slate-50'"
+                            class="flex flex-col items-center justify-center p-4 border rounded-2xl transition duration-200">
+                            <i class="fa-solid fa-chalkboard-user text-2xl mb-2" :class="selectedRole === 'GURU' ? 'text-brand-500' : 'text-slate-400'"></i>
+                            <span class="font-bold text-sm">Guru</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5">Bisa Unggah Buku</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Account Type Selector -->
+                <div class="flex items-center space-x-6 mb-6 bg-slate-100 p-2 rounded-xl text-sm">
+                    <label class="flex items-center space-x-2 cursor-pointer flex-1 justify-center py-1.5 rounded-lg transition" :class="loginMode === 'preset' ? 'bg-white shadow text-brand-700 font-semibold' : 'text-slate-500'">
+                        <input type="radio" value="preset" x-model="loginMode" class="hidden">
+                        <span>Akun Preset</span>
+                    </label>
+                    <label class="flex items-center space-x-2 cursor-pointer flex-1 justify-center py-1.5 rounded-lg transition" :class="loginMode === 'custom' ? 'bg-white shadow text-brand-700 font-semibold' : 'text-slate-500'">
+                        <input type="radio" value="custom" x-model="loginMode" class="hidden">
+                        <span>Ketik Nama</span>
+                    </label>
+                </div>
+
+                <!-- Preset Account List -->
+                <div x-show="loginMode === 'preset'" class="mb-6">
+                    <label class="block text-slate-700 text-sm font-semibold mb-2">Pilih Nama Anda:</label>
+                    <div class="relative">
+                        <select x-model="selectedMember" class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 pr-8 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition appearance-none">
+                            <option value="">-- Pilih Anggota --</option>
+                            <template x-for="m in simulatedMembers.filter(member => member.role === selectedRole)" :key="m.name">
+                                <option :value="m.name" x-text="m.name"></option>
+                            </template>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-500">
+                            <i class="fa-solid fa-chevron-down text-sm"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Account Name -->
+                <div x-show="loginMode === 'custom'" class="mb-6">
+                    <label class="block text-slate-700 text-sm font-semibold mb-2">Nama Lengkap Anda:</label>
+                    <input type="text" x-model="customName" placeholder="Masukkan nama lengkap..." class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition">
+                </div>
+
+                <!-- Action Button -->
+                <button 
+                    @click="login()"
+                    :disabled="loginMode === 'preset' ? !selectedMember : !customName.trim()"
+                    class="w-full bg-gradient-to-r from-brand-500 to-indigo-600 hover:from-brand-600 hover:to-indigo-700 text-white font-bold py-3.5 px-4 rounded-2xl transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Masuk Secara Daring</span>
+                </button>
+            </div>
+        </div>
+    </template>
+
+
+    <!-- DASHBOARD VIEW -->
+    <template x-if="isLoggedIn">
+        <div class="min-h-screen flex flex-col">
+            <!-- Header Nav -->
+            <header class="bg-white border-b border-slate-100 sticky top-0 z-40">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="flex justify-between h-20 items-center">
+                        <!-- Branding -->
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-gradient-to-tr from-brand-500 to-indigo-600 rounded-xl flex items-center justify-center text-white text-xl shadow-md">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                            </div>
+                            <div>
+                                <span class="text-xl font-bold text-slate-800 tracking-tight block">E-Pustaka</span>
+                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-widest block -mt-1">Sekolah Digital</span>
+                            </div>
+                        </div>
+
+                        <!-- Active Member Info & Logout -->
+                        <div class="flex items-center space-x-4">
+                            <!-- Role Info Widget -->
+                            <div class="flex items-center space-x-3 bg-slate-50 hover:bg-slate-100/80 transition p-2.5 rounded-2xl border border-slate-100">
+                                <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white" :class="activeMember.role === 'GURU' ? 'bg-amber-500 shadow-amber-500/20 shadow-md' : 'bg-brand-500 shadow-brand-500/20 shadow-md'">
+                                    <i :class="activeMember.role === 'GURU' ? 'fa-solid fa-school' : 'fa-solid fa-user-graduate'"></i>
+                                </div>
+                                <div class="text-left hidden sm:block">
+                                    <p class="text-xs text-slate-400 font-medium">Masuk Sebagai</p>
+                                    <p class="text-sm font-bold text-slate-800" x-text="activeMember.name"></p>
+                                </div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md hidden md:inline-block"
+                                      :class="activeMember.role === 'GURU' ? 'bg-amber-100 text-amber-700' : 'bg-brand-100 text-brand-700'"
+                                      x-text="activeMember.role"></span>
+                            </div>
+
+                            <!-- Logout Button -->
+                            <button @click="logout()" class="w-10 h-10 bg-red-50 hover:bg-red-100 border border-red-100 text-red-600 rounded-xl flex items-center justify-center transition" title="Keluar Akun">
+                                <i class="fa-solid fa-power-off"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row gap-8">
+                <!-- Sidebar Menu Navigation -->
+                <aside class="w-full lg:w-64 flex-shrink-0">
+                    <div class="bg-white rounded-3xl border border-slate-100 p-4 space-y-1 shadow-sm sticky top-28">
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-wider px-3 mb-3">Menu Utama</p>
+                        
+                        <button @click="activeTab = 'explore'" :class="activeTab === 'explore' ? 'bg-brand-500 text-white shadow-lg shadow-brand-500/20' : 'text-slate-600 hover:bg-slate-50'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-semibold transition text-left">
+                            <i class="fa-solid fa-compass w-5 text-center"></i>
+                            <span>Eksplorasi Buku</span>
+                        </button>
+
+                        <button @click="activeTab = 'my-borrows'" :class="activeTab === 'my-borrows' ? 'bg-brand-500 text-white shadow-lg shadow-brand-500/20' : 'text-slate-600 hover:bg-slate-50'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-semibold transition text-left">
+                            <i class="fa-solid fa-bookmark w-5 text-center"></i>
+                            <span>Peminjaman Saya</span>
+                            <span x-show="myBorrows.length > 0" class="ml-auto bg-amber-400 text-brand-700 text-xs font-bold px-2 py-0.5 rounded-full" x-text="myBorrows.length"></span>
+                        </button>
+
+                        <button @click="activeTab = 'logs'" :class="activeTab === 'logs' ? 'bg-brand-500 text-white shadow-lg shadow-brand-500/20' : 'text-slate-600 hover:bg-slate-50'" class="w-full flex items-center space-x-3 px-4 py-3 rounded-2xl font-semibold transition text-left">
+                            <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
+                            <span>Riwayat Aktivitas</span>
+                        </button>
+
+                        <!-- Quick Guru Stats if role is GURU -->
+                        <div x-show="activeMember.role === 'GURU'" class="mt-6 pt-6 border-t border-slate-100 px-3">
+                            <div class="bg-gradient-to-tr from-brand-600 to-indigo-700 rounded-2xl p-4 text-white shadow-md relative overflow-hidden">
+                                <div class="absolute -right-6 -bottom-6 opacity-10 text-7xl">
+                                    <i class="fa-solid fa-school"></i>
+                                </div>
+                                <span class="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded uppercase tracking-wider">Akses Guru</span>
+                                <h4 class="text-sm font-bold mt-2">Daring Pendidik</h4>
+                                <p class="text-xs text-white/80 mt-1">Anda memiliki hak untuk mengupload buku pelajaran sekolah baru.</p>
+                                <button @click="showUploadModal = true" class="w-full bg-amber-400 hover:bg-amber-500 text-brand-700 font-extrabold text-xs py-2 rounded-xl mt-4 transition shadow-md">
+                                    <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Unggah Buku Pelajaran
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Main Content Area -->
+                <main class="flex-1 min-w-0">
+                    
+                    <!-- TAB 1: EXPLORE -->
+                    <div x-show="activeTab === 'explore'" class="space-y-6 animate-fade-in">
+                        <!-- Search and Filter Header -->
+                        <div class="bg-white rounded-3xl border border-slate-100 p-6 shadow-sm space-y-4">
+                            <div class="relative">
+                                <i class="fa-solid fa-magnifying-glass absolute left-4 top-4.5 text-slate-400 text-lg"></i>
+                                <input type="text" x-model="searchQuery" placeholder="Cari buku pelajaran, fiksi, sains, penerbit, atau penulis..." class="w-full bg-slate-50 border border-slate-100 py-3.5 pl-12 pr-4 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium">
+                            </div>
+
+                            <!-- Category Chips -->
+                            <div class="flex flex-wrap gap-2 pt-2">
+                                <template x-for="cat in categories" :key="cat">
+                                    <button 
+                                        @click="selectedCategory = cat"
+                                        :class="selectedCategory === cat ? 'bg-brand-500 text-white shadow-md shadow-brand-500/10' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'"
+                                        class="px-4 py-2 rounded-xl text-sm font-bold transition duration-200"
+                                        x-text="cat">
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Grid Listing of Books -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                            <template x-for="book in filteredBooks()" :key="book.id">
+                                <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between book-card relative overflow-hidden cursor-pointer" @click="openBookDetail(book)">
+                                    <div>
+                                        <!-- Animated gradient book cover preview -->
+                                        <div :style="'background: linear-gradient(135deg, ' + book.coverGradientStart + ', ' + book.coverGradientEnd + ')'"
+                                             class="w-full h-44 rounded-2xl flex flex-col justify-between p-4 text-white relative shadow-inner overflow-hidden mb-4">
+                                            <!-- Subtle grid background design -->
+                                            <div class="absolute inset-0 opacity-10 bg-[linear-gradient(45deg,#000_25%,transparent_25%),linear-gradient(-45deg,#000_25%,transparent_25%)] bg-[size:20px_20px]"></div>
+                                            
+                                            <div class="flex justify-between items-start z-10">
+                                                <span class="text-[10px] font-bold bg-white/20 backdrop-blur-md px-2.5 py-1 rounded-full uppercase tracking-wider" x-text="book.category"></span>
+                                                <div class="flex items-center space-x-2 z-20">
+                                                    <button @click.stop="toggleWishlist(book.id)" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/40 backdrop-blur-md flex items-center justify-center text-white transition" title="Tandai Wishlist">
+                                                        <i class="fa-heart" :class="wishlist.includes(book.id) ? 'fa-solid text-pink-500' : 'fa-regular'"></i>
+                                                    </button>
+                                                    <i class="fa-solid text-xl text-white/90 drop-shadow" :class="getCoverIconClass(book.coverIconName)"></i>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="z-10">
+                                                <h3 class="font-extrabold text-base leading-tight drop-shadow-md line-clamp-2" x-text="book.title"></h3>
+                                                <p class="text-xs text-white/80 mt-1 drop-shadow-sm font-medium line-clamp-1" x-text="'Oleh: ' + book.author"></p>
+                                            </div>
+                                        </div>
+
+                                        <p class="text-xs text-slate-400 font-semibold uppercase tracking-wider" x-text="book.category"></p>
+                                        <h3 class="font-bold text-slate-800 mt-1 line-clamp-1 text-lg" x-text="book.title"></h3>
+                                        <p class="text-sm text-slate-500 mt-1 font-medium" x-text="book.author"></p>
+                                        <p class="text-xs text-slate-400 mt-2 line-clamp-2 font-medium" x-text="book.description"></p>
+                                    </div>
+
+                                    <div class="mt-6 pt-4 border-t border-slate-50 flex items-center justify-between text-sm">
+                                        <div class="flex items-center space-x-1.5 text-slate-500 font-semibold">
+                                            <i class="fa-solid fa-copy text-slate-400"></i>
+                                            <span x-text="book.availableCopies + ' / ' + book.totalCopies + ' Tersedia'"></span>
+                                        </div>
+                                        <div class="flex items-center space-x-1 text-slate-400 font-medium text-xs">
+                                            <i class="fa-solid fa-file-invoice"></i>
+                                            <span x-text="book.pages + ' Hal'"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <div x-show="filteredBooks().length === 0" class="col-span-full py-16 text-center">
+                                <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 text-3xl mx-auto mb-4">
+                                    <i class="fa-solid fa-book-open"></i>
+                                </div>
+                                <h3 class="text-lg font-bold text-slate-700">Tidak ada buku ditemukan</h3>
+                                <p class="text-slate-400 text-sm mt-1">Coba sesuaikan kata pencarian atau filter kategori Anda.</p>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    <!-- TAB 2: MY BORROWS -->
+                    <div x-show="activeTab === 'my-borrows'" class="space-y-6 animate-fade-in">
+                        <div class="bg-white rounded-3xl border border-slate-100 p-6 shadow-sm">
+                            <h2 class="text-xl font-bold text-slate-800">Buku yang Sedang Saya Pinjam</h2>
+                            <p class="text-sm text-slate-400 mt-1">Daftar buku pelajaran digital yang sedang aktif Anda pelajari.</p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6" x-show="myBorrows.length > 0">
+                            <template x-for="borrow in myBorrows" :key="borrow.id">
+                                <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex space-x-4">
+                                    <!-- Mini Book Cover -->
+                                    <div :style="'background: linear-gradient(135deg, ' + borrow.book.coverGradientStart + ', ' + borrow.book.coverGradientEnd + ')'"
+                                         class="w-24 h-32 rounded-2xl flex-shrink-0 flex flex-col justify-between p-3 text-white relative shadow-inner overflow-hidden">
+                                        <i class="fa-solid text-xs text-white/80 self-end" :class="getCoverIconClass(borrow.book.coverIconName)"></i>
+                                        <h4 class="font-extrabold text-[10px] leading-tight line-clamp-3" x-text="borrow.book.title"></h4>
+                                    </div>
+
+                                    <!-- Borrow Details -->
+                                    <div class="flex-1 flex flex-col justify-between">
+                                        <div>
+                                            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full uppercase tracking-wider">Sedang Dipelajari</span>
+                                            <h3 class="font-bold text-slate-800 text-base mt-1 line-clamp-1" x-text="borrow.book.title"></h3>
+                                            <p class="text-xs text-slate-500 mt-0.5" x-text="'Penulis: ' + borrow.book.author"></p>
+                                            
+                                            <div class="mt-3 space-y-1 text-xs font-semibold text-slate-600">
+                                                <p><i class="fa-solid fa-calendar-day text-slate-400 mr-1">5px</i> Tanggal Pinjam: <span class="font-mono text-slate-700" x-text="borrow.borrowDate"></span></p>
+                                                <p><i class="fa-solid fa-calendar-check text-slate-400 mr-1"></i> Batas Kembali: <span class="font-mono text-slate-700" x-text="borrow.dueDate"></span></p>
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-4 pt-3 border-t border-slate-50 flex items-center justify-between">
+                                            <button @click="readBook(borrow.book)" class="bg-brand-500 hover:bg-brand-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition flex items-center space-x-1 shadow-sm">
+                                                <i class="fa-solid fa-book-open"></i>
+                                                <span>Baca Buku</span>
+                                            </button>
+                                            <button @click="returnBook(borrow)" class="text-red-600 hover:bg-red-50 font-bold text-xs px-3 py-1.5 rounded-xl transition border border-red-50">
+                                                Kembalikan
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Empty state -->
+                        <div x-show="myBorrows.length === 0" class="bg-white rounded-3xl border border-slate-100 py-16 text-center shadow-sm">
+                            <div class="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 text-3xl mx-auto mb-4">
+                                <i class="fa-solid fa-bookmark"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-700">Belum Ada Buku Dipinjam</h3>
+                            <p class="text-slate-400 text-sm mt-1 max-w-sm mx-auto">Silakan cari buku pelajaran sekolah berkualitas di menu Eksplorasi Buku dan pinjam secara gratis.</p>
+                            <button @click="activeTab = 'explore'" class="bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm px-6 py-2.5 rounded-2xl shadow-md mt-6 transition">
+                                Cari Buku Pelajaran
+                            </button>
+                        </div>
+                    </div>
+
+
+                    <!-- TAB 3: ACTIVITY LOGS -->
+                    <div x-show="activeTab === 'logs'" class="space-y-6 animate-fade-in">
+                        <div class="bg-white rounded-3xl border border-slate-100 p-6 shadow-sm">
+                            <h2 class="text-xl font-bold text-slate-800">Riwayat Aktivitas Perpustakaan</h2>
+                            <p class="text-sm text-slate-400 mt-1">Log transaksi aktivitas peminjaman buku oleh seluruh civitas sekolah secara real-time.</p>
+                        </div>
+
+                        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                            <div class="divide-y divide-slate-100">
+                                <template x-for="log in borrowLogs" :key="log.timestamp">
+                                    <div class="p-4 sm:px-6 hover:bg-slate-50 transition flex items-start space-x-4">
+                                        <!-- Dynamic Icon indicator -->
+                                        <div :class="log.type === 'UPLOAD' ? 'bg-indigo-100 text-indigo-700' : (log.type === 'BORROW' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700')"
+                                             class="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center text-lg shadow-sm">
+                                            <i :class="log.type === 'UPLOAD' ? 'fa-solid fa-cloud-arrow-up' : (log.type === 'BORROW' ? 'fa-solid fa-book-reader' : 'fa-solid fa-clock-rotate-left')"></i>
+                                        </div>
+
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-sm font-semibold text-slate-800" x-html="log.message"></p>
+                                            <div class="flex items-center space-x-2 mt-1">
+                                                <span class="text-xs font-mono text-slate-400" x-text="log.timestamp"></span>
+                                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded"
+                                                      :class="log.type === 'UPLOAD' ? 'bg-indigo-50 text-indigo-700' : (log.type === 'BORROW' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700')"
+                                                      x-text="log.type"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <div x-show="borrowLogs.length === 0" class="py-16 text-center">
+                                    <p class="text-slate-400 text-sm">Belum ada riwayat transaksi.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </main>
+            </div>
+        </div>
+    </template>
+
+
+    <!-- DIALOG MODAL: BOOK DETAIL -->
+    <div x-show="selectedBook !== null" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Background overlay -->
+            <div @click="selectedBook = null" class="fixed inset-0 transition-opacity bg-slate-900/40 backdrop-blur-sm" aria-hidden="true"></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div class="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-3xl shadow-2xl sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
+                <template x-if="selectedBook !== null">
+                    <div>
+                        <!-- Gradient Cover Banner -->
+                        <div :style="'background: linear-gradient(135deg, ' + selectedBook.coverGradientStart + ', ' + selectedBook.coverGradientEnd + ')'"
+                             class="h-56 relative flex items-end p-6 text-white overflow-hidden">
+                            <div class="absolute inset-0 opacity-10 bg-[linear-gradient(45deg,#000_25%,transparent_25%),linear-gradient(-45deg,#000_25%,transparent_25%)] bg-[size:20px_20px]"></div>
+                            
+                            <!-- Share button -->
+                            <button @click="shareBook(selectedBook)" class="absolute top-4 right-28 w-9 h-9 bg-black/20 hover:bg-black/40 text-white rounded-full flex items-center justify-center transition" title="Bagikan Buku">
+                                <i class="fa-solid fa-share-nodes"></i>
+                            </button>
+
+                            <!-- Wishlist toggle button -->
+                            <button @click="toggleWishlist(selectedBook.id)" class="absolute top-4 right-16 w-9 h-9 bg-black/20 hover:bg-black/40 text-white rounded-full flex items-center justify-center transition" title="Tandai Wishlist">
+                                <i class="fa-heart" :class="wishlist.includes(selectedBook.id) ? 'fa-solid text-pink-500' : 'fa-regular'"></i>
+                            </button>
+
+                            <!-- Close button -->
+                            <button @click="selectedBook = null" class="absolute top-4 right-4 w-9 h-9 bg-black/20 hover:bg-black/40 text-white rounded-full flex items-center justify-center transition">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+
+                            <div class="absolute top-4 left-4">
+                                <span class="text-xs font-bold bg-white/20 px-3 py-1 rounded-full uppercase tracking-wider" x-text="selectedBook.category"></span>
+                            </div>
+
+                            <div class="z-10 flex space-x-4 items-center">
+                                <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-white text-3xl shadow-lg">
+                                    <i class="fa-solid" :class="getCoverIconClass(selectedBook.coverIconName)"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-2xl font-extrabold tracking-tight drop-shadow-md" x-text="selectedBook.title"></h2>
+                                    <p class="text-white/80 text-sm mt-0.5 font-medium" x-text="'Oleh: ' + selectedBook.author"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-8 space-y-6">
+                            <!-- Metas Grid -->
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Kategori</p>
+                                    <p class="text-sm font-bold text-slate-800 mt-1" x-text="selectedBook.category"></p>
+                                </div>
+                                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Halaman</p>
+                                    <p class="text-sm font-bold text-slate-800 mt-1" x-text="selectedBook.pages + ' Hal'"></p>
+                                </div>
+                                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Tahun Terbit</p>
+                                    <p class="text-sm font-bold text-slate-800 mt-1" x-text="selectedBook.publishYear"></p>
+                                </div>
+                                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                                    <p class="text-xs text-slate-400 font-bold uppercase tracking-wider">Stok Buku</p>
+                                    <p class="text-sm font-bold text-slate-800 mt-1" x-text="selectedBook.availableCopies + ' / ' + selectedBook.totalCopies"></p>
+                                </div>
+                            </div>
+
+                            <!-- Description -->
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-400 uppercase tracking-wider mb-2">Deskripsi Buku</h3>
+                                <p class="text-slate-600 leading-relaxed text-sm font-medium" x-text="selectedBook.description"></p>
+                            </div>
+
+                            <!-- External Media Section -->
+                            <template x-if="selectedBook.externalMediaUrl">
+                                <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex items-center justify-between mt-4">
+                                    <div class="flex items-center space-x-3.5">
+                                        <div class="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center text-white">
+                                            <i class="fa-solid fa-play"></i>
+                                        </div>
+                                        <div class="text-left">
+                                            <p class="text-xs text-indigo-500 font-bold uppercase tracking-wider">Animasi / Video Eksternal</p>
+                                            <p class="text-xs font-bold text-slate-700 max-w-[200px] sm:max-w-[300px] truncate" x-text="selectedBook.externalMediaUrl"></p>
+                                        </div>
+                                    </div>
+                                    <a :href="selectedBook.externalMediaUrl" target="_blank" rel="noopener noreferrer" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 px-4 rounded-xl transition flex items-center space-x-1.5 shadow-md shadow-indigo-600/10 shrink-0">
+                                        <span>Tonton</span>
+                                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                    </a>
+                                </div>
+                            </template>
+
+                            <!-- Manage Media Link Section for Guru -->
+                            <template x-if="activeMember.role === 'GURU'">
+                                <div class="border-t border-slate-100 pt-5 mt-5 text-left">
+                                    <h4 class="text-xs font-bold text-indigo-600 uppercase tracking-wider mb-2 flex items-center space-x-1.5">
+                                        <i class="fa-solid fa-graduation-cap"></i>
+                                        <span>Kelola Tautan Pembelajaran (Khusus Guru)</span>
+                                    </h4>
+                                    <div class="flex space-x-2">
+                                        <input 
+                                            type="text" 
+                                            x-model="selectedBook.externalMediaUrl" 
+                                            placeholder="Masukkan URL Animasi atau Video (YouTube/Drive)" 
+                                            class="flex-1 text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 focus:outline-none transition font-medium"
+                                        />
+                                        <button 
+                                            @click="updateBookExternalMedia(selectedBook.id, selectedBook.externalMediaUrl)" 
+                                            class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-4 rounded-xl transition shadow-md shadow-indigo-600/10 shrink-0"
+                                        >
+                                            Simpan
+                                        </button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 mt-1.5 leading-normal">Tambahkan tautan video penjelasan atau animasi interaktif agar seluruh siswa dapat mempelajarinya.</p>
+                                </div>
+                            </template>
+
+                            <!-- Actions -->
+                            <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4 pt-4 border-t border-slate-100">
+                                <button 
+                                    @click="borrowBook(selectedBook)" 
+                                    :disabled="selectedBook.availableCopies <= 0 || hasBorrowedBook(selectedBook)"
+                                    class="flex-1 bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-sm py-3 px-6 rounded-2xl transition disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-brand-500/10 flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-bookmark"></i>
+                                    <span x-text="hasBorrowedBook(selectedBook) ? 'Sudah Dipinjam' : (selectedBook.availableCopies > 0 ? 'Pinjam Buku Pelajaran' : 'Stok Buku Habis')"></span>
+                                </button>
+                                
+                                <button @click="readBook(selectedBook)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm py-3 px-6 rounded-2xl transition flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-book-open"></i>
+                                    <span>Baca Daring</span>
+                                </button>
+                                
+                                <button @click="shareBook(selectedBook)" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 font-extrabold text-sm py-3 px-6 rounded-2xl transition flex items-center justify-center space-x-2">
+                                    <i class="fa-solid fa-share-nodes"></i>
+                                    <span>Bagikan</span>
+                                </button>
+                                
+                                <button @click="selectedBook = null" class="border border-slate-200 text-slate-500 hover:bg-slate-50 font-bold text-sm py-3 px-6 rounded-2xl transition">
+                                    Batal
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- DIALOG MODAL: TEACHER UPLOAD BOOK (GURU ONLY) -->
+    <div x-show="showUploadModal" class="fixed inset-0 z-50 overflow-y-auto" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Background overlay -->
+            <div @click="showUploadModal = false" class="fixed inset-0 transition-opacity bg-slate-900/40 backdrop-blur-sm" aria-hidden="true"></div>
+
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div class="inline-block overflow-hidden text-left align-bottom transition-all transform bg-white rounded-3xl shadow-2xl sm:my-8 sm:align-middle sm:max-w-xl sm:w-full p-6">
+                <!-- Title Header -->
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="w-10 h-10 bg-indigo-100 text-indigo-700 rounded-xl flex items-center justify-center text-lg shadow-sm">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Unggah Buku Pelajaran Baru</h2>
+                        <p class="text-xs text-slate-400">Lengkapi data buku teks pelajaran untuk dibagikan secara luas.</p>
+                    </div>
+                </div>
+
+                <!-- Form Fields -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Judul Buku Pelajaran</label>
+                        <input type="text" x-model="uploadForm.title" placeholder="Contoh: Kimia Kelas XII SMA" class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Penerbit / Penulis</label>
+                            <input type="text" x-model="uploadForm.author" placeholder="Contoh: Kemendikbud" class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Kategori Buku</label>
+                            <select x-model="uploadForm.category" class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium">
+                                <option value="Pelajaran">Pelajaran</option>
+                                <option value="Teknologi">Teknologi</option>
+                                <option value="Sains">Sains</option>
+                                <option value="Fiksi">Fiksi</option>
+                                <option value="Sejarah">Sejarah</option>
+                                <option value="Sastra">Sastra</option>
+                                <option value="Bisnis">Bisnis</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Deskripsi Singkat</label>
+                        <textarea x-model="uploadForm.description" placeholder="Deskripsi isi buku pelajaran sekolah..." rows="3" class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium"></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Total Halaman</label>
+                            <input type="number" x-model.number="uploadForm.pages" placeholder="240" class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Tahun Terbit</label>
+                            <input type="number" x-model.number="uploadForm.publishYear" placeholder="2023" class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Stok / Salinan</label>
+                            <input type="number" x-model.number="uploadForm.totalCopies" placeholder="5" class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Desain Sampul & Tema</label>
+                        <div class="grid grid-cols-4 gap-3">
+                            <template x-for="opt in coverStyleOptions" :key="opt.name">
+                                <button 
+                                    @click="selectCoverStyle(opt)"
+                                    :class="uploadForm.coverGradientStart === opt.start ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200 hover:bg-slate-50'"
+                                    class="border p-2 rounded-xl text-center flex flex-col items-center justify-center transition">
+                                    <div :style="'background: linear-gradient(135deg, ' + opt.start + ', ' + opt.end + ')'" class="w-8 h-8 rounded-lg shadow-sm"></div>
+                                    <span class="text-[9px] font-bold text-slate-500 mt-1" x-text="opt.name"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Pilih Ikon Buku</label>
+                        <div class="flex space-x-3">
+                            <template x-for="iconOpt in iconOptions" :key="iconOpt.name">
+                                <button 
+                                    @click="uploadForm.coverIconName = iconOpt.name"
+                                    :class="uploadForm.coverIconName === iconOpt.name ? 'bg-brand-50 text-brand-700 ring-2 ring-brand-500/20 border-brand-300' : 'bg-slate-50 text-slate-500 border-slate-200'"
+                                    class="flex-1 border p-2.5 rounded-xl text-center flex flex-col items-center justify-center transition font-semibold text-xs">
+                                    <i class="fa-solid text-lg mb-1" :class="iconOpt.class"></i>
+                                    <span x-text="iconOpt.label"></span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-slate-700 text-xs font-bold uppercase tracking-wider mb-2">Tautan Animasi atau Video Pembelajaran (Opsional)</label>
+                        <input type="text" x-model="uploadForm.externalMediaUrl" placeholder="Contoh: https://www.youtube.com/watch?v=..." class="w-full bg-slate-50 border border-slate-200 text-slate-700 py-3 px-4 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition font-medium">
+                    </div>
+                </div>
+
+                <!-- Submit / Cancel -->
+                <div class="flex space-x-4 mt-8 pt-4 border-t border-slate-100">
+                    <button @click="submitBook()" :disabled="!uploadForm.title || !uploadForm.author" class="flex-1 bg-gradient-to-r from-indigo-600 to-brand-500 hover:from-indigo-700 hover:to-brand-600 text-white font-extrabold text-sm py-3 px-6 rounded-2xl transition disabled:opacity-50 disabled:cursor-not-allowed shadow-md">
+                        Unggah Buku Daring
+                    </button>
+                    <button @click="showUploadModal = false" class="border border-slate-200 hover:bg-slate-50 text-slate-500 font-bold text-sm py-3 px-6 rounded-2xl transition">
+                        Batal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- FULLSCREEN SIMULATOR / DUMMY E-BOOK READER MODAL -->
+    <div x-show="readingBookObj !== null" class="fixed inset-0 z-50 overflow-hidden bg-slate-950 text-slate-100 flex flex-col" style="display: none;">
+        <!-- Reader Header -->
+        <header class="h-16 border-b border-slate-800 px-6 flex justify-between items-center bg-slate-900/90 backdrop-blur-md">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-book-open text-amber-400 text-xl"></i>
+                <div class="text-left">
+                    <p class="text-xs text-slate-400 font-medium">Membaca Daring</p>
+                    <p class="text-sm font-bold text-white max-w-xs sm:max-w-md truncate" x-text="readingBookObj?.title"></p>
+                </div>
+            </div>
+            <button @click="readingBookObj = null" class="h-10 px-4 bg-slate-800 hover:bg-slate-700 text-white rounded-xl flex items-center justify-center transition space-x-2 font-bold text-sm">
+                <i class="fa-solid fa-xmark"></i>
+                <span>Tutup Buku</span>
+            </button>
+        </header>
+
+        <!-- Reader Workspace -->
+        <main class="flex-1 overflow-y-auto px-6 py-12 flex justify-center bg-slate-950 font-serif leading-relaxed">
+            <div class="max-w-3xl w-full bg-slate-900/40 rounded-3xl p-8 md:p-12 border border-slate-800/60 shadow-2xl relative overflow-hidden">
+                <div class="absolute inset-0 opacity-5 bg-[radial-gradient(#fff_1px,transparent_1px)] bg-[size:16px_16px]"></div>
+                
+                <!-- Page Content -->
+                <div class="relative z-10 space-y-6 text-slate-300">
+                    <div class="border-b border-slate-800 pb-4 mb-6 text-center">
+                        <span class="text-xs uppercase tracking-widest text-amber-400 font-bold font-sans">Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi</span>
+                        <h2 class="text-2xl font-bold text-white mt-1 font-sans" x-text="readingBookObj?.title"></h2>
+                        <p class="text-slate-400 text-sm mt-0.5 font-sans" x-text="'Penulis / Kontributor: ' + readingBookObj?.author"></p>
+                    </div>
+
+                    <p class="text-lg first-letter:text-5xl first-letter:font-extrabold first-letter:text-amber-400 first-letter:mr-3 first-letter:float-left">
+                        Selamat datang di pembaca buku digital interaktif E-Pustaka. Halaman ini mensimulasikan konten lengkap dari buku pelajaran yang telah diunggah oleh Guru/Sekolah. Anda dapat mengakses materi ini secara penuh melalui koneksi internet sekolah.
+                    </p>
+
+                    <h3 class="text-xl font-bold text-white pt-4 font-sans">BAB 1: Pengantar dan Pemahaman Dasar</h3>
+                    <p>
+                        Pembelajaran aktif merupakan salah satu pilar utama kurikulum merdeka. Melalui buku teks digital ini, siswa diharapkan mampu mengeksplorasi konsep-konsep baru, merumuskan hipotesis, dan memecahkan masalah kontekstual dengan metode yang menyenangkan dan aplikatif.
+                    </p>
+                    
+                    <p>
+                        Studi kasus yang disajikan dalam materi ini dirancang sedemikian rupa agar relevan dengan kehidupan sehari-hari, mendorong rasa ingin tahu yang tinggi, serta memperkuat profil pelajar pancasila yang mandiri dan bernalar kritis.
+                    </p>
+
+                    <div class="bg-amber-400/10 border-l-4 border-amber-400 p-4 rounded-r-xl mt-6 font-sans text-sm">
+                        <p class="font-bold text-amber-400">Rangkuman Materi:</p>
+                        <p class="mt-1 text-slate-300">Buku pelajaran ini memiliki total <span class="font-mono font-bold text-white" x-text="readingBookObj?.pages"></span> halaman penuh dengan diagram interaktif dan soal latihan komprehensif di setiap akhir bab.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Alert Toast System -->
+    <div x-show="toast.show" 
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 translate-y-2"
+         class="fixed bottom-6 right-6 z-50 bg-slate-900 text-white py-3.5 px-6 rounded-2xl shadow-2xl flex items-center space-x-3 border border-slate-800" style="display: none;">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span class="text-sm font-bold" x-text="toast.message"></span>
+    </div>
+
+
+    <script>
+        function pustakaApp() {
+            return {
+                isLoggedIn: false,
+                activeTab: 'explore',
+                searchQuery: '',
+                selectedCategory: 'Semua',
+                showUploadModal: false,
+                selectedBook: null,
+                readingBookObj: null,
+                wishlist: [],
+
+                activeMember: {
+                    name: 'Andi Pratama',
+                    role: 'SISWA'
+                },
+
+                // Preset members
+                simulatedMembers: [
+                    { name: "Andi Pratama", role: "SISWA" },
+                    { name: "Ibu Herlina (Guru)", role: "GURU" },
+                    { name: "Pak Susanto (Guru)", role: "GURU" },
+                    { name: "Siti Aminah", role: "SISWA" },
+                    { name: "Rudi Wijaya", role: "SISWA" },
+                    { name: "Budi Santoso", role: "SISWA" },
+                    { name: "Dewi Lestari", role: "SISWA" },
+                    { name: "Rian Eka", role: "SISWA" }
+                ],
+
+                // Form Login state
+                selectedRole: 'SISWA',
+                loginMode: 'preset',
+                selectedMember: '',
+                customName: '',
+
+                // Categories
+                categories: ["Semua", "Wishlist Saya", "Pelajaran", "Fiksi", "Sejarah", "Sastra", "Bisnis", "Teknologi", "Sains"],
+
+                // Initial Books database
+                books: [
+                    {
+                        id: 1,
+                        title: "Matematika Wajib Kelas XII",
+                        author: "Kementerian Pendidikan",
+                        category: "Pelajaran",
+                        description: "Buku teks pelajaran matematika wajib sekolah menengah atas kelas 12 kurikulum merdeka yang mencakup geometri, statistika, dan peluang.",
+                        totalCopies: 8,
+                        availableCopies: 8,
+                        coverGradientStart: "#1e3c72",
+                        coverGradientEnd: "#2a5298",
+                        coverIconName: "calculate",
+                        publishYear: 2022,
+                        pages: 280,
+                        externalMediaUrl: "https://www.youtube.com/watch?v=mJeNghZXtMo"
+                    },
+                    {
+                        id: 2,
+                        title: "Biologi SMA Kelas XI",
+                        author: "Drs. Irfan dkk",
+                        category: "Pelajaran",
+                        description: "Buku pelajaran Biologi SMA kelas 11 yang menyajikan materi tentang struktur sel, jaringan, organ tubuh manusia, serta ekosistem lingkungan hidup.",
+                        totalCopies: 6,
+                        availableCopies: 6,
+                        coverGradientStart: "#134e5e",
+                        coverGradientEnd: "#71b280",
+                        coverIconName: "biotech",
+                        publishYear: 2021,
+                        pages: 310,
+                        externalMediaUrl: "https://www.youtube.com/watch?v=URUJD5NEXC8"
+                    },
+                    {
+                        id: 3,
+                        title: "Laskar Pelangi",
+                        author: "Andrea Hirata",
+                        category: "Sastra",
+                        description: "Kisah inspiratif sekelompok siswa SD Muhammadiyah di pulau Belitong yang penuh dengan keterbatasan namun bertekad kuat meraih mimpi tinggi.",
+                        totalCopies: 5,
+                        availableCopies: 4,
+                        coverGradientStart: "#e65c00",
+                        coverGradientEnd: "#F9D423",
+                        coverIconName: "menu_book",
+                        publishYear: 2005,
+                        pages: 180
+                    },
+                    {
+                        id: 4,
+                        title: "Bumi Manusia",
+                        author: "Pramoedya Ananta Toer",
+                        category: "Sejarah",
+                        description: "Sebuah mahakarya sejarah sastra yang menceritakan romansa kisah cinta pemuda pribumi Minke dan gadis blasteran Belanda Annelies di awal abad ke-20.",
+                        totalCopies: 3,
+                        availableCopies: 3,
+                        coverGradientStart: "#3a6073",
+                        coverGradientEnd: "#3a7bd5",
+                        coverIconName: "public",
+                        publishYear: 1980,
+                        pages: 535
+                    },
+                    {
+                        id: 5,
+                        title: "Sapiens: Riwayat Singkat Manusia",
+                        author: "Yuval Noah Harari",
+                        category: "Sains",
+                        description: "Buku ilmiah populer yang mengeksplorasi sejarah panjang evolusi umat manusia dari zaman batu hingga revolusi kecerdasan buatan.",
+                        totalCopies: 4,
+                        availableCopies: 4,
+                        coverGradientStart: "#4568dc",
+                        coverGradientEnd: "#b06ab3",
+                        coverIconName: "biotech",
+                        publishYear: 2011,
+                        pages: 412
+                    }
+                ],
+
+                // Borrow transactions database
+                myBorrows: [],
+                borrowLogs: [],
+
+                // Upload Book Form State
+                uploadForm: {
+                    title: '',
+                    author: '',
+                    category: 'Pelajaran',
+                    description: '',
+                    pages: 180,
+                    publishYear: 2024,
+                    totalCopies: 5,
+                    coverGradientStart: '#1e3c72',
+                    coverGradientEnd: '#2a5298',
+                    coverIconName: 'menu_book',
+                    externalMediaUrl: ''
+                },
+
+                // Preset styles & icons for upload
+                coverStyleOptions: [
+                    { name: 'Ocean Blue', start: '#1e3c72', end: '#2a5298' },
+                    { name: 'Forest Green', start: '#134e5e', end: '#71b280' },
+                    { name: 'Sunset Red', start: '#f857a6', end: '#ff5858' },
+                    { name: 'Deep Purple', start: '#4776e6', end: '#8e54e9' }
+                ],
+
+                iconOptions: [
+                    { name: 'calculate', class: 'fa-solid fa-calculator', label: 'Matematika' },
+                    { name: 'biotech', class: 'fa-solid fa-dna', label: 'Sains/IPA' },
+                    { name: 'public', class: 'fa-solid fa-earth-americas', label: 'IPS/Sosial' },
+                    { name: 'menu_book', class: 'fa-solid fa-book', label: 'Bahasa/Umum' }
+                ],
+
+                // Toast status
+                toast: {
+                    show: false,
+                    message: ''
+                },
+
+                init() {
+                    // Pre-populate some historical activity log entries
+                    const now = new Date();
+                    this.borrowLogs = [
+                        {
+                            timestamp: this.formatDate(new Date(now.getTime() - 3600000 * 2)),
+                            type: 'SYSTEM',
+                            message: 'Sistem <strong>E-Pustaka</strong> diinisialisasi dengan data buku pelajaran sekolah resmi.'
+                        }
+                    ];
+                },
+
+                // Filter books based on search & category chip selection
+                filteredBooks() {
+                    return this.books.filter(book => {
+                        const isWishlisted = this.wishlist.includes(book.id);
+                        const matchesCategory = this.selectedCategory === 'Semua' || 
+                                               (this.selectedCategory === 'Wishlist Saya' ? isWishlisted : book.category === this.selectedCategory);
+                        const query = this.searchQuery.toLowerCase().trim();
+                        const matchesSearch = query === '' || 
+                                              book.title.toLowerCase().includes(query) ||
+                                              book.author.toLowerCase().includes(query) ||
+                                              book.category.toLowerCase().includes(query) ||
+                                              book.description.toLowerCase().includes(query);
+                        return matchesCategory && matchesSearch;
+                    });
+                },
+
+                // Toggle wishlist status
+                toggleWishlist(bookId) {
+                    if (this.wishlist.includes(bookId)) {
+                        this.wishlist = this.wishlist.filter(id => id !== bookId);
+                        this.showToast("Buku dihapus dari Wishlist");
+                    } else {
+                        this.wishlist.push(bookId);
+                        this.showToast("Buku ditambahkan ke Wishlist");
+                    }
+                },
+
+                // Dynamic cover icon resolution
+                getCoverIconClass(name) {
+                    switch (name) {
+                        case 'calculate': return 'fa-calculator';
+                        case 'biotech': return 'fa-dna';
+                        case 'public': return 'fa-earth-americas';
+                        case 'menu_book': return 'fa-book';
+                        default: return 'fa-book';
+                    }
+                },
+
+                // Handle Login action
+                login() {
+                    let finalName = '';
+                    if (this.loginMode === 'preset') {
+                        finalName = this.selectedMember;
+                    } else {
+                        finalName = this.customName.trim();
+                    }
+
+                    if (finalName) {
+                        this.activeMember = {
+                            name: finalName,
+                            role: this.selectedRole
+                        };
+                        this.isLoggedIn = true;
+                        this.addLog('SYSTEM', `Pengguna <strong>${finalName}</strong> masuk sebagai <strong>${this.selectedRole}</strong> secara daring.`);
+                        this.showToast(`Selamat datang, ${finalName}!`);
+                    }
+                },
+
+                // Logout action
+                logout() {
+                    this.addLog('SYSTEM', `Pengguna <strong>${this.activeMember.name}</strong> keluar dari sesi daring.`);
+                    this.isLoggedIn = false;
+                    this.selectedMember = '';
+                    this.customName = '';
+                    this.myBorrows = [];
+                },
+
+                // Detail Modal Handler
+                openBookDetail(book) {
+                    this.selectedBook = book;
+                },
+
+                // Borrow dynamic action
+                borrowBook(book) {
+                    if (book.availableCopies > 0 && !this.hasBorrowedBook(book)) {
+                        book.availableCopies--;
+                        
+                        const now = new Date();
+                        const returnDue = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 Days due date
+
+                        const borrowObj = {
+                            id: Date.now(),
+                            book: book,
+                            borrowDate: this.formatDate(now),
+                            dueDate: this.formatDate(returnDue)
+                        };
+
+                        this.myBorrows.push(borrowObj);
+                        this.addLog('BORROW', `Siswa <strong>${this.activeMember.name}</strong> meminjam buku digital <strong>${book.title}</strong>.`);
+                        this.showToast(`Berhasil meminjam "${book.title}"`);
+                        this.selectedBook = null;
+                    }
+                },
+
+                // Return borrowed book
+                returnBook(borrow) {
+                    const bookId = borrow.book.id;
+                    const book = this.books.find(b => b.id === bookId);
+                    if (book) {
+                        book.availableCopies++;
+                    }
+                    this.myBorrows = this.myBorrows.filter(b => b.id !== borrow.id);
+                    this.addLog('RETURN', `Siswa <strong>${this.activeMember.name}</strong> mengembalikan buku digital <strong>${borrow.book.title}</strong>.`);
+                    this.showToast(`Berhasil mengembalikan "${borrow.book.title}"`);
+                },
+
+                // Read full screen ebook reader simulation
+                readBook(book) {
+                    this.readingBookObj = book;
+                    this.selectedBook = null;
+                    this.addLog('READ', `Pengguna <strong>${this.activeMember.name}</strong> sedang membaca buku pelajaran digital <strong>${book.title}</strong>.`);
+                },
+
+                // Share book details with friends
+                shareBook(book) {
+                    const shareText = `Yuk baca buku "${book.title}" karya ${book.author} di E-Pustaka Sekolah! Tautan media/animasi pembelajaran: ${book.externalMediaUrl || "Belum ada tautan eksternal"}`;
+                    
+                    // Copy to clipboard fallback
+                    const tempInput = document.createElement("input");
+                    tempInput.value = shareText;
+                    document.body.appendChild(tempInput);
+                    tempInput.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(tempInput);
+                    
+                    if (navigator.share) {
+                        navigator.share({
+                            title: book.title,
+                            text: shareText,
+                            url: book.externalMediaUrl || window.location.href
+                        }).then(() => {
+                            this.showToast("Buku berhasil dibagikan!");
+                        }).catch(() => {
+                            this.showToast("Tautan disalin ke clipboard!");
+                        });
+                    } else {
+                        this.showToast("Tautan buku berhasil disalin ke clipboard!");
+                    }
+                    this.addLog('SYSTEM', `Pengguna <strong>${this.activeMember.name}</strong> membagikan rekomendasi buku <strong>${book.title}</strong>.`);
+                },
+
+                // Teacher: select cover style colors
+                selectCoverStyle(opt) {
+                    this.uploadForm.coverGradientStart = opt.start;
+                    this.uploadForm.coverGradientEnd = opt.end;
+                },
+
+                // Teacher submit newly uploaded book
+                submitBook() {
+                    if (this.uploadForm.title && this.uploadForm.author) {
+                        const newBook = {
+                            id: Date.now(),
+                            title: this.uploadForm.title,
+                            author: this.uploadForm.author,
+                            category: this.uploadForm.category,
+                            description: this.uploadForm.description || "Buku pelajaran sekolah resmi berkualitas tinggi.",
+                            pages: parseInt(this.uploadForm.pages) || 150,
+                            publishYear: parseInt(this.uploadForm.publishYear) || 2024,
+                            totalCopies: parseInt(this.uploadForm.totalCopies) || 5,
+                            availableCopies: parseInt(this.uploadForm.totalCopies) || 5,
+                            coverGradientStart: this.uploadForm.coverGradientStart,
+                            coverGradientEnd: this.uploadForm.coverGradientEnd,
+                            coverIconName: this.uploadForm.coverIconName,
+                            externalMediaUrl: this.uploadForm.externalMediaUrl || ""
+                        };
+
+                        this.books.unshift(newBook);
+                        this.addLog('UPLOAD', `Guru <strong>${this.activeMember.name}</strong> berhasil mengunggah buku pelajaran baru: <strong>${newBook.title}</strong>.`);
+                        this.showToast(`Buku pelajaran "${newBook.title}" berhasil diunggah!`);
+                        
+                        // Reset Form
+                        this.uploadForm.title = '';
+                        this.uploadForm.author = '';
+                        this.uploadForm.description = '';
+                        this.uploadForm.externalMediaUrl = '';
+                        this.showUploadModal = false;
+                    }
+                },
+
+                // Update external media URL of a book (Guru only)
+                updateBookExternalMedia(bookId, url) {
+                    const book = this.books.find(b => b.id === bookId);
+                    if (book) {
+                        book.externalMediaUrl = url;
+                        this.showToast("Tautan media pembelajaran berhasil disimpan!");
+                        this.addLog('SYSTEM', `Guru <strong>${this.activeMember.name}</strong> memperbarui tautan media pembelajaran untuk buku <strong>${book.title}</strong>.`);
+                    }
+                },
+
+                // Check helper to see if already borrowed
+                hasBorrowedBook(book) {
+                    return this.myBorrows.some(b => b.book.id === book.id);
+                },
+
+                // Helper: Append entry to Activity logs
+                addLog(type, message) {
+                    this.borrowLogs.unshift({
+                        timestamp: this.formatDate(new Date()),
+                        type: type,
+                        message: message
+                    });
+                },
+
+                // Helper: Format javascript Date to dynamic legible Indonesian string
+                formatDate(date) {
+                    const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                    
+                    const dayName = days[date.getDay()];
+                    const day = String(date.getDate()).padStart(2, '0');
+                    const month = months[date.getMonth()];
+                    const year = date.getFullYear();
+                    const hours = String(date.getHours()).padStart(2, '0');
+                    const minutes = String(date.getMinutes()).padStart(2, '0');
+                    
+                    return `${dayName}, ${day} ${month} ${year} - ${hours}:${minutes}`;
+                },
+
+                // Toast notification pop
+                showToast(msg) {
+                    this.toast.message = msg;
+                    this.toast.show = true;
+                    setTimeout(() => {
+                        this.toast.show = false;
+                    }, 3000);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
